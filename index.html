@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#F1EDE4">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Séance">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Séance — Haut du corps</title>
+<style>
+  :root{
+    --bg:#F1EDE4; --surface:#FFFFFF; --surface2:#E9E3D7; --line:#D9D1C2;
+    --text:#000000; --dim:#5E574B; --accent:#F2A93B;
+    --mono:ui-monospace,"SF Mono","Roboto Mono",Menlo,Consolas,monospace;
+    --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--bg);color:var(--text);font-family:var(--sans)}
+  body{max-width:540px;margin:0 auto;padding:0 14px calc(150px + env(safe-area-inset-bottom)) 14px;min-height:100vh}
+  ::selection{background:var(--accent);color:#15130F}
+
+  /* Header */
+  header{padding:18px 2px 12px;position:sticky;top:0;background:linear-gradient(var(--bg) 78%,transparent);z-index:30}
+  .brandrow{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .brand{font-size:13px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--text)}
+  .tag{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:#000;border:1.5px solid var(--accent);
+       padding:3px 8px;border-radius:999px;white-space:nowrap}
+  .focus{margin-top:4px;font-size:12px;letter-spacing:.04em;color:var(--dim)}
+
+  /* Day tabs */
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+  .tab{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 6px 9px;
+       text-align:center;cursor:pointer;transition:transform .08s,border-color .15s,background .15s}
+  .tab:active{transform:scale(.97)}
+  .tab .d{font-weight:800;font-size:15px;letter-spacing:.02em}
+  .tab .s{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--dim);text-transform:uppercase;margin-top:2px}
+  .tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent)}
+  .tab[aria-selected="true"] .d{color:#000}
+  .tab[aria-selected="true"] .s{color:#15130F}
+
+  /* Progress */
+  .prog{display:flex;align-items:center;gap:10px;margin:14px 2px 2px}
+  .progbar{flex:1;height:5px;background:var(--line);border-radius:999px;overflow:hidden}
+  .progfill{height:100%;width:0;background:var(--accent);border-radius:999px;transition:width .25s}
+  .progtxt{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.06em;white-space:nowrap}
+  .reset{font-family:var(--mono);font-size:11px;color:var(--dim);background:none;border:1px solid var(--line);
+         border-radius:999px;padding:4px 9px;cursor:pointer;letter-spacing:.04em}
+  .reset:active{color:var(--text);border-color:var(--accent)}
+
+  /* Blocks */
+  .block{margin-top:22px}
+  .bhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 2px 9px}
+  .btitle{font-size:12px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+  .bmeta{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--dim);text-align:right;white-space:nowrap}
+  .superwrap{border-left:3px solid var(--accent);padding-left:10px;display:flex;flex-direction:column;gap:8px}
+  .stack{display:flex;flex-direction:column;gap:8px}
+
+  /* Exercise card */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:13px 14px;
+        display:flex;align-items:center;gap:12px;cursor:pointer;transition:opacity .2s,border-color .15s,background .12s;position:relative;overflow:hidden}
+  .card:active{background:var(--surface2)}
+  .card.done{opacity:.5;border-color:var(--accent)}
+  .cmain{flex:1;min-width:0}
+  .cname{font-size:15.5px;font-weight:700;line-height:1.2}
+  .cnote{font-size:11.5px;color:var(--dim);margin-top:3px;line-height:1.3}
+  .creps{font-family:var(--mono);font-weight:700;font-size:21px;letter-spacing:-.02em;color:var(--text);
+         text-align:right;white-space:nowrap;flex-shrink:0}
+  .creps small{display:block;font-size:9px;font-weight:600;letter-spacing:.12em;color:var(--dim);text-transform:uppercase;margin-top:1px}
+  .dots{display:flex;gap:6px;margin-top:9px}
+  .dot{width:13px;height:13px;border-radius:50%;border:2px solid var(--line);transition:background .12s,border-color .12s,transform .1s}
+  .dot.on{background:var(--accent);border-color:var(--accent)}
+  .check{position:absolute;top:9px;right:11px;font-size:13px;color:var(--accent);opacity:0;transition:opacity .15s}
+  .card.done .check{opacity:1}
+  /* warmup compact */
+  .warm{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .wrow{display:flex;align-items:center;gap:11px;padding:11px 14px;cursor:pointer;border-bottom:1px solid var(--line)}
+  .wrow:last-child{border-bottom:none}
+  .wrow:active{background:var(--surface2)}
+  .wbox{width:18px;height:18px;border-radius:6px;border:2px solid var(--line);flex-shrink:0;display:grid;place-items:center;font-size:11px;color:#15130F}
+  .wrow.on .wbox{background:var(--accent);border-color:var(--accent)}
+  .wname{flex:1;font-size:14px;font-weight:600}
+  .wrow.on .wname{color:var(--dim);text-decoration:line-through}
+  .wreps{font-family:var(--mono);font-size:13px;color:var(--dim)}
+
+  /* Finisher */
+  .fin{background:var(--surface);border:1px dashed var(--accent);border-radius:16px;padding:15px}
+  .finlabel{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:#000;text-transform:uppercase}
+  .fintitle{font-size:18px;font-weight:800;margin-top:3px;letter-spacing:-.01em}
+  .finseq{margin-top:11px;display:flex;flex-direction:column;gap:6px}
+  .finseq div{font-size:14px;font-weight:600;display:flex;gap:9px;align-items:baseline}
+  .finseq b{font-family:var(--mono);color:#000;font-size:13px;font-weight:700;min-width:14px}
+  .finbtn{margin-top:13px;width:100%;background:var(--accent);color:#15130F;border:none;border-radius:11px;
+          padding:13px;font-size:14px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+  .finbtn:active{transform:scale(.99);filter:brightness(.94)}
+  .rounds{display:flex;gap:7px;margin-top:12px}
+  .rnd{flex:1;height:34px;border-radius:9px;border:2px solid var(--line);display:grid;place-items:center;
+       font-family:var(--mono);font-size:13px;font-weight:700;color:var(--dim)}
+  .rnd.on{background:var(--accent);border-color:var(--accent);color:#15130F}
+
+  .footnote{margin-top:26px;text-align:center;font-size:11px;color:var(--dim);letter-spacing:.03em;line-height:1.5;padding:0 8px}
+
+  /* Timer dock */
+  .dock{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);
+        padding:11px 14px calc(11px + env(safe-area-inset-bottom));max-width:540px;margin:0 auto;
+        box-shadow:0 -10px 26px rgba(0,0,0,.10)}
+  .dockidle .dlabel{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase;margin-bottom:8px}
+  .chips{display:flex;gap:7px}
+  .chip{flex:1;background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:11px 4px;
+        font-family:var(--mono);font-size:15px;font-weight:700;color:var(--text);cursor:pointer;text-align:center}
+  .chip:active{border-color:var(--accent);color:var(--accent)}
+  .running{display:flex;align-items:center;gap:14px}
+  .ring{position:relative;width:62px;height:62px;border-radius:50%;flex-shrink:0;
+        background:conic-gradient(var(--accent) 0deg,var(--line) 0deg)}
+  .ring::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--surface)}
+  .rinner{position:absolute;inset:0;display:grid;place-items:center;z-index:1}
+  .rinner span{font-family:var(--mono);font-size:13px;font-weight:700}
+  .tmid{flex:1;min-width:0}
+  .tcount{font-family:var(--mono);font-size:38px;font-weight:700;line-height:1;letter-spacing:-.02em}
+  .tsub{font-size:12px;color:var(--dim);margin-top:3px;font-weight:600}
+  .tsub b{color:#000}
+  .tstop{background:none;border:1px solid var(--line);color:var(--text);border-radius:11px;padding:11px 15px;
+         font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;flex-shrink:0}
+  .tstop:active{border-color:var(--accent);color:var(--accent)}
+  .flash{animation:flash .4s ease 3}
+  @keyframes flash{50%{background:var(--accent)}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+  <header>
+    <div class="brandrow">
+      <div class="brand">Haut du corps · Sec</div>
+      <div class="tag" id="tag">JOUR 1 / 30</div>
+    </div>
+    <div class="focus" id="focus"></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="prog">
+      <div class="progbar"><div class="progfill" id="progfill"></div></div>
+      <div class="progtxt" id="progtxt">0/0</div>
+      <button class="reset" id="resetbtn">Reset jour</button>
+    </div>
+  </header>
+
+  <main id="body"></main>
+
+  <div class="footnote">Le gras du bas-ventre et des poignées d'amour part en dernier.<br>La régularité bat la deadline. Mange assez de protéines.</div>
+
+  <div class="dock" id="dock"></div>
+
+<script>
+"use strict";
+
+const DAYS = {
+  mardi:{
+    name:"Mardi", short:"Pronation", focus:"Tirage vertical · Poussée horizontale", color:"#F2A93B",
+    blocks:[
+      {type:"superset",title:"Bloc force",meta:"4 tours · repos 60-75s",sets:4,items:[
+        {id:"m-a1",n:"Tractions pronation",r:"6-10",note:"garder 1-2 reps en réserve"},
+        {id:"m-a2",n:"Pompes classiques",r:"12-20"},
+      ]},
+      {type:"superset",title:"Superset secondaire",meta:"3 tours · repos 45-60s",sets:3,items:[
+        {id:"m-b1",n:"Rowing australien",r:"10-12",note:"corps incliné sous la barre"},
+        {id:"m-b2",n:"Pompes diamant",r:"8-15",note:"triceps"},
+      ]},
+      {type:"finisher",mode:"amrap",title:"Finisher",label:"AMRAP 6 min",duration:360,
+        seq:["5 pompes","5 mountain climbers / côté","4 tractions"]},
+      {type:"core",title:"Abdos / obliques",meta:"3 tours · repos 30s",sets:3,items:[
+        {id:"m-c1",n:"Relevés de genoux suspendus",r:"10-15"},
+        {id:"m-c2",n:"Gainage latéral",r:"30-45s / côté"},
+        {id:"m-c3",n:"Bicycle crunches",r:"15-20 / côté",note:"lent et contrôlé"},
+      ]},
+    ]
+  },
+  jeudi:{
+    name:"Jeudi", short:"Neutre", focus:"Prise neutre · Épaules", color:"#3FB6A8",
+    blocks:[
+      {type:"superset",title:"Bloc force",meta:"4 tours · repos 60-75s",sets:4,items:[
+        {id:"j-a1",n:"Tractions prise neutre",r:"6-10"},
+        {id:"j-a2",n:"Pompes pike",r:"8-12",note:"épaules, fessier en l'air"},
+      ]},
+      {type:"superset",title:"Superset secondaire",meta:"3 tours · repos 45-60s",sets:3,items:[
+        {id:"j-b1",n:"Rowing australien prise serrée",r:"10-12"},
+        {id:"j-b2",n:"Pompes prise large",r:"12-18"},
+      ]},
+      {type:"finisher",mode:"emom",title:"Finisher",label:"EMOM 8 min",duration:480,
+        alt:["8-10 pompes","4-6 tractions"]},
+      {type:"core",title:"Abdos / obliques",meta:"3 tours · repos 30s",sets:3,items:[
+        {id:"j-c1",n:"Relevés de jambes suspendus",r:"8-12",note:"tendues si possible"},
+        {id:"j-c2",n:"Russian twists",r:"20 / côté",note:"contrôlé"},
+        {id:"j-c3",n:"Planche + tap épaule alterné",r:"40s"},
+      ]},
+    ]
+  },
+  samedi:{
+    name:"Samedi", short:"Supination", focus:"Chin-ups · Circuit complet", color:"#F2603C",
+    blocks:[
+      {type:"superset",title:"Bloc force",meta:"4 tours · repos 60-75s",sets:4,items:[
+        {id:"s-a1",n:"Chin-ups (supination)",r:"6-10"},
+        {id:"s-a2",n:"Pompes pieds surélevés",r:"12-18",note:"decline"},
+      ]},
+      {type:"superset",title:"Superset secondaire",meta:"3 tours · repos 45-60s",sets:3,items:[
+        {id:"s-b1",n:"Rowing supination",r:"10-12"},
+        {id:"s-b2",n:"Dips sur 2 chaises / banc",r:"10-15",note:"triceps"},
+      ]},
+      {type:"finisher",mode:"circuit",title:"Circuit métabolique",label:"4 tours · repos 60s",rounds:4,rest:60,
+        seq:["8 tractions","12 pompes","15 squats sautés","20 mountain climbers / côté","8 burpees"]},
+      {type:"core",title:"Abdos / obliques",meta:"3 tours",sets:3,items:[
+        {id:"s-c1",n:"Relevés de genoux + rotation",r:"8-12 / côté",note:"oblique"},
+        {id:"s-c2",n:"Side plank + rotation",r:"10-12 / côté",note:"reach-through"},
+        {id:"s-c3",n:"Hollow hold",r:"20-30s"},
+        {id:"s-c4",n:"Gainage latéral statique",r:"30-45s / côté"},
+      ]},
+    ]
+  }
+};
+
+let currentDay = "mardi";
+const counts = {};   // id -> number of sets done
+const warm = {};     // id -> bool
+const rounds = {};   // finisher id -> current round
+let trackIds = [];
+
+const $ = s => document.querySelector(s);
+const body = $("#body"), dock = $("#dock");
+
+/* ---------- audio + haptics ---------- */
+let actx=null;
+function ensureAudio(){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==="suspended") actx.resume(); }catch(e){} }
+function beep(freq=880,dur=0.14,vol=0.25){
+  try{ ensureAudio(); if(!actx) return;
+    const o=actx.createOscillator(),g=actx.createGain();
+    o.type="sine"; o.frequency.value=freq; o.connect(g); g.connect(actx.destination);
+    const t=actx.currentTime; g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.start(t); o.stop(t+dur);
+  }catch(e){}
+}
+function vibe(p){ try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){} }
+
+/* ---------- wake lock ---------- */
+let wl=null;
+async function lock(){ try{ if("wakeLock" in navigator){ wl=await navigator.wakeLock.request("screen"); } }catch(e){} }
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") lock(); });
+
+/* ---------- render ---------- */
+function renderTabs(){
+  const t=$("#tabs"); t.innerHTML="";
+  Object.keys(DAYS).forEach(k=>{
+    const d=DAYS[k], el=document.createElement("div");
+    el.className="tab"; el.setAttribute("role","tab");
+    el.setAttribute("aria-selected", k===currentDay);
+    el.innerHTML=`<div class="d">${d.name}</div><div class="s">${d.short}</div>`;
+    el.onclick=()=>{ currentDay=k; render(); };
+    t.appendChild(el);
+  });
+}
+
+function dotsHTML(id,sets){
+  let h='<div class="dots">';
+  const c=counts[id]||0;
+  for(let i=0;i<sets;i++) h+=`<div class="dot ${i<c?'on':''}"></div>`;
+  return h+'</div>';
+}
+
+function render(){
+  const d=DAYS[currentDay];
+  document.documentElement.style.setProperty("--accent",d.color);
+  $("#tag").style.borderColor=d.color;
+  $("#focus").textContent=d.focus;
+  renderTabs();
+
+  trackIds=[];
+  body.innerHTML="";
+  d.blocks.forEach((b,bi)=>{
+    const block=document.createElement("section");
+    block.className="block";
+    block.innerHTML=`<div class="bhead"><div class="btitle">${b.title}</div><div class="bmeta">${b.meta||b.label||""}</div></div>`;
+
+    if(b.type==="warmup"){
+      const w=document.createElement("div"); w.className="warm";
+      b.items.forEach(it=>{
+        const row=document.createElement("div");
+        row.className="wrow"+(warm[it.id]?" on":"");
+        row.innerHTML=`<div class="wbox">✓</div><div class="wname">${it.n}</div><div class="wreps">${it.r||""}</div>`;
+        row.onclick=()=>{ warm[it.id]=!warm[it.id]; render(); };
+        w.appendChild(row);
+      });
+      block.appendChild(w);
+
+    } else if(b.type==="superset" || b.type==="core"){
+      const wrap=document.createElement("div");
+      wrap.className=(b.type==="superset")?"superwrap":"stack";
+      b.items.forEach(it=>{
+        trackIds.push(it.id);
+        const done=(counts[it.id]||0)>=b.sets;
+        const card=document.createElement("div");
+        card.className="card"+(done?" done":"");
+        card.innerHTML=
+          `<span class="check">✓</span>
+           <div class="cmain"><div class="cname">${it.n}</div>${it.note?`<div class="cnote">${it.note}</div>`:""}${dotsHTML(it.id,b.sets)}</div>
+           <div class="creps">${it.r}<small>reps</small></div>`;
+        card.onclick=()=>{
+          const cur=counts[it.id]||0;
+          counts[it.id]= cur>=b.sets ? 0 : cur+1;
+          if((counts[it.id]||0)>=b.sets) vibe(20);
+          render();
+        };
+        wrap.appendChild(card);
+      });
+      block.appendChild(wrap);
+
+    } else if(b.type==="finisher"){
+      block.querySelector(".bhead").remove();
+      const f=document.createElement("div"); f.className="fin";
+      if(b.mode==="circuit"){
+        const cur=rounds[b.title]||0;
+        let rh="";
+        b.seq.forEach((s,i)=> rh+=`<div><b>${i+1}</b>${s}</div>`);
+        let rd="";
+        for(let i=0;i<b.rounds;i++) rd+=`<div class="rnd ${i<cur?'on':''}">${i+1}</div>`;
+        f.innerHTML=`<div class="finlabel">${b.label}</div><div class="fintitle">${b.title}</div>
+          <div class="finseq">${rh}</div>
+          <div class="rounds">${rd}</div>
+          <button class="finbtn" id="circbtn">${cur>=b.rounds?"Terminé ✓":"Tour fini · repos 60s"}</button>`;
+        block.appendChild(f);
+        block.querySelector("#circbtn").onclick=()=>{
+          const c=rounds[b.title]||0;
+          if(c>=b.rounds){ rounds[b.title]=0; render(); return; }
+          rounds[b.title]=c+1; render();
+          if(rounds[b.title]<b.rounds) startTimer(b.rest,"rest");
+          else { beep(660,.18); vibe([30,40,30]); }
+        };
+      } else {
+        let sh="";
+        if(b.mode==="emom"){
+          sh=`<div><b>•</b>Minute paire : ${b.alt[0]}</div><div><b>•</b>Minute impaire : ${b.alt[1]}</div>`;
+        } else {
+          b.seq.forEach((s,i)=> sh+=`<div><b>${i+1}</b>${s}</div>`);
+        }
+        f.innerHTML=`<div class="finlabel">${b.label}</div><div class="fintitle">${b.mode==="emom"?"EMOM":"AMRAP"}</div>
+          <div class="finseq">${sh}</div>
+          <button class="finbtn">Démarrer le chrono</button>`;
+        block.appendChild(f);
+        f.querySelector(".finbtn").onclick=()=> startTimer(b.duration, b.mode, b);
+      }
+    }
+    body.appendChild(block);
+  });
+
+  updateProgress();
+  if(!timer.active) renderIdleDock();
+}
+
+function updateProgress(){
+  let done=0;
+  trackIds.forEach(id=>{ /* count fully-done below */ });
+  // recompute using current blocks
+  const d=DAYS[currentDay]; let total=0,full=0;
+  d.blocks.forEach(b=>{
+    if(b.type==="superset"||b.type==="core"){
+      b.items.forEach(it=>{ total++; if((counts[it.id]||0)>=b.sets) full++; });
+    }
+  });
+  const pct= total? Math.round(full/total*100):0;
+  $("#progfill").style.width=pct+"%";
+  $("#progtxt").textContent=`${full}/${total} exos`;
+}
+
+/* ---------- timer ---------- */
+const timer={active:false,raf:null,start:0,dur:0,mode:"rest",lastMin:-1};
+
+function fmt(s){ s=Math.max(0,Math.ceil(s)); const m=Math.floor(s/60); const ss=s%60; return m+":"+String(ss).padStart(2,"0"); }
+
+function renderIdleDock(){
+  dock.className="dock dockidle";
+  dock.innerHTML=`<div class="dlabel">Repos · secondes</div>
+    <div class="chips">
+      <div class="chip" data-s="30">30</div>
+      <div class="chip" data-s="45">45</div>
+      <div class="chip" data-s="60">60</div>
+      <div class="chip" data-s="75">75</div>
+      <div class="chip" data-s="90">90</div>
+    </div>`;
+  dock.querySelectorAll(".chip").forEach(c=> c.onclick=()=> startTimer(+c.dataset.s,"rest"));
+}
+
+function startTimer(dur,mode,block){
+  ensureAudio(); beep(520,.05,.12);
+  timer.active=true; timer.start=performance.now(); timer.dur=dur; timer.mode=mode; timer.lastMin=-1;
+  timer._alt = block&&block.alt ? block.alt : null;
+  dock.className="dock";
+  dock.innerHTML=`<div class="running">
+      <div class="ring" id="ring"><div class="rinner"><span id="rtxt"></span></div></div>
+      <div class="tmid"><div class="tcount" id="tcount">--</div><div class="tsub" id="tsub"></div></div>
+      <button class="tstop" id="tstop">Stop</button>
+    </div>`;
+  $("#tstop").onclick=stopTimer;
+  tick();
+}
+
+function tick(){
+  if(!timer.active) return;
+  const el=(performance.now()-timer.start)/1000;
+  const rem=timer.dur-el;
+  const pct=Math.min(1,el/timer.dur);
+  const tc=$("#tcount"), rt=$("#rtxt"), rg=$("#ring"), ts=$("#tsub");
+  if(tc) tc.textContent=fmt(rem);
+  if(rg) rg.style.background=`conic-gradient(var(--accent) ${pct*360}deg, var(--line) ${pct*360}deg)`;
+
+  if(timer.mode==="emom"){
+    const mElapsed=Math.floor(el/60);
+    const inMin=60-(el%60);
+    if(rt) rt.textContent=Math.max(0,Math.ceil(inMin));
+    const moves=timer._alt||["",""];
+    if(ts) ts.innerHTML=`Cette minute · <b>${moves[mElapsed%2]||""}</b>`;
+    if(mElapsed!==timer.lastMin && el<timer.dur){
+      if(timer.lastMin!==-1){ beep(880,.12); vibe(60); }
+      timer.lastMin=mElapsed;
+    }
+  } else {
+    if(rt) rt.textContent="";
+    if(ts) ts.textContent = timer.mode==="amrap" ? "Max de tours" : "Repos";
+  }
+
+  if(rem<=0){ finishTimer(); return; }
+  timer.raf=requestAnimationFrame(tick);
+}
+
+function finishTimer(){
+  timer.active=false; cancelAnimationFrame(timer.raf);
+  beep(990,.18); setTimeout(()=>beep(990,.18),200); setTimeout(()=>beep(1320,.28),420);
+  vibe([80,60,80,60,160]);
+  dock.classList.add("flash");
+  setTimeout(()=>{ dock.classList.remove("flash"); renderIdleDock(); },1100);
+}
+function stopTimer(){
+  timer.active=false; cancelAnimationFrame(timer.raf);
+  beep(440,.08,.12); renderIdleDock();
+}
+
+/* ---------- reset ---------- */
+$("#resetbtn").onclick=()=>{
+  const d=DAYS[currentDay];
+  d.blocks.forEach(b=>{
+    (b.items||[]).forEach(it=>{ delete counts[it.id]; delete warm[it.id]; });
+    if(b.type==="finisher") delete rounds[b.title];
+  });
+  render();
+};
+
+/* ---------- go ---------- */
+render();
+lock();
+document.body.addEventListener("click",function once(){ ensureAudio(); document.body.removeEventListener("click",once); },{once:true});
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){});});}</script>
+</body>
+</html>
